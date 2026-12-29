@@ -1,0 +1,40 @@
+name: Build, test and AI evaluation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore AiEvaluationFramework.sln
+      - name: Build
+        run: dotnet build AiEvaluationFramework.sln --configuration Release --no-restore
+      - name: Unit tests
+        run: dotnet test AiEvaluationFramework.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+      - name: Run deterministic evaluation suite
+        run: dotnet run --configuration Release --no-build --project src/AiEval.Runner -- --dataset datasets/knowledge-assistant.json --output reports
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-evaluation-report
+          path: |
+            reports/
+            **/TestResults/*.trx
+          if-no-files-found: warn

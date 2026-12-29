@@ -10,7 +10,7 @@ public sealed record EvaluationCase
     public string[] Tags { get; init; } = [];
     /// <summary>Expected answer terms used by the transparent lexical baseline.</summary>
     public string[] ExpectedAnswerTerms { get; init; } = [];
-    /// <summary>Evidence terms that must exist in supplied context; empty means not applicable.</summary>
+    /// <summary>Evidence terms that must exist in supplied context; leave empty when evidence coverage is not applicable.</summary>
     public string[] EvidenceTerms { get; init; } = [];
 }
 

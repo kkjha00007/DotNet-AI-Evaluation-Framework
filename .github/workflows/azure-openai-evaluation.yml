@@ -1,0 +1,37 @@
+name: Azure OpenAI evaluation (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt_version:
+        description: Prompt version label to record
+        required: true
+        default: prompt-v1
+
+permissions:
+  contents: read
+
+jobs:
+  azure-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore AiEvaluationFramework.sln
+      - run: dotnet build AiEvaluationFramework.sln -c Release --no-restore
+      - name: Run with Azure OpenAI
+        env:
+          AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ vars.AZURE_OPENAI_DEPLOYMENT }}
+          PROMPT_VERSION: ${{ inputs.prompt_version }}
+        run: dotnet run -c Release --no-build --project src/AiEval.Runner -- --dataset datasets/knowledge-assistant.json --output reports --judge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: azure-ai-evaluation-report
+          path: reports/
+          if-no-files-found: warn
